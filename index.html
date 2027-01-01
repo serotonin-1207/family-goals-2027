@@ -32,7 +32,7 @@ button.act{border:0;border-radius:999px;padding:10px 14px;color:#fff;font-weight
 .tabs button.on{color:#fff}
 .goal{display:flex;gap:12px;align-items:center;background:#f4f9ff;border-radius:18px;padding:14px;margin:10px 0}
 .goal input{width:28px;height:28px;accent-color:#ff6b6b}.goal label{flex:1;font-size:17px;font-weight:700}
-.note{background:linear-gradient(180deg,#ffe0ec,#ffc7dd);border-radius:6px 6px 20px 6px;padding:14px;margin:10px 0;transform:rotate(-.6deg);box-shadow:0 8px 16px #0001}
+.note button{float:right;border:0;background:#ffffffaa;border-radius:999px;padding:5px 9px;margin-left:5px;font-weight:800;cursor:pointer}.note{background:linear-gradient(180deg,#ffe0ec,#ffc7dd);border-radius:6px 6px 20px 6px;padding:14px;margin:10px 0;transform:rotate(-.6deg);box-shadow:0 8px 16px #0001}
 input[type=text],textarea{width:100%;padding:13px;border:2px solid #e1ebf5;border-radius:16px;font:inherit;margin:6px 0}
 small{color:#64748b}
 @media(max-width:520px){h1{font-size:31px}.person .nm{font-size:13px}.bookrow{grid-template-columns:40px 40px 1fr 60px 60px;gap:6px}}
@@ -77,9 +77,13 @@ function render(){
  const m=MEMBERS.find(x=>x.id===current);$('memberTitle').innerHTML=`<span style="display:flex;align-items:center;gap:10px">${charSVG(m.id,54)} ${m.name}의 오늘 다짐</span>`;
  state.checks[today]=state.checks[today]||{};
  $('goals').innerHTML=m.goals.map((g,i)=>{const k=m.id+':'+i;return `<div class="goal"><input type="checkbox" id="g${i}" ${state.checks[today][k]?'checked':''} onchange="toggleGoal('${k}',this.checked)"><label for="g${i}">${g}</label></div>`}).join('');
- const all=[...m.notes.map(t=>({name:'',text:t})),...state.notes.filter(n=>n.member===current)];
- $('notes').innerHTML=all.map(n=>`<div class="note">${n.name?'<b>'+esc(n.name)+'</b><br>':''}${esc(n.text)}</div>`).join('');
+ state.hiddenNotes=state.hiddenNotes||[];state.editedNotes=state.editedNotes||{};
+ const defaults=m.notes.map((t,i)=>({name:'',text:state.editedNotes[current+':'+i]||t,def:i})).filter(n=>!state.hiddenNotes.includes(current+':'+n.def));
+ const customs=state.notes.map((n,i)=>({...n,idx:i})).filter(n=>n.member===current);
+ $('notes').innerHTML=[...defaults,...customs].map(n=>`<div class="note"><button onclick="delNote(${n.def!==undefined?'\'def\','+n.def:'\'cus\','+n.idx})">삭제</button><button onclick="editNote(${n.def!==undefined?'\'def\','+n.def:'\'cus\','+n.idx})">수정</button>${n.name?'<b>'+esc(n.name)+'</b><br>':''}${esc(n.text)}</div>`).join('')||'<small>메모가 없어요.</small>';
 }
+window.editNote=(type,i)=>{const m=MEMBERS.find(x=>x.id===current);const cur=type==='def'?((state.editedNotes||{})[current+':'+i]||m.notes[i]):state.notes[i].text;const t=prompt('응원 메모 수정',cur);if(t===null||!t.trim())return;if(type==='def'){state.editedNotes=state.editedNotes||{};state.editedNotes[current+':'+i]=t.trim()}else state.notes[i].text=t.trim();changed()};
+window.delNote=(type,i)=>{if(!confirm('이 메모를 삭제할까요?'))return;if(type==='def'){state.hiddenNotes=state.hiddenNotes||[];state.hiddenNotes.push(current+':'+i)}else state.notes.splice(i,1);changed()};
 window.toggleGoal=(k,v)=>{state.checks[today][k]=v;changed()};
 window.addBook=id=>{state.booksBy[id]=(state.booksBy[id]||0)+1;changed()};
 $('addNote').onclick=()=>{const t=$('noteText').value.trim();if(!t)return;state.notes.push({member:current,name:$('noteName').value.trim(),text:t});$('noteText').value='';changed()};
