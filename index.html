@@ -30,7 +30,7 @@ small{color:#718096}textarea,input[type=text]{width:100%;padding:12px;border:1px
 <h1>2027 우리 가족 다짐 🌱</h1><div class="sub">하루하루 복리처럼, 별을 모아요 ⭐</div>
 <button id="sync">🟡 동기화 연결 중…</button>
 <div class="family" id="family"></div><div class="race"><h2>🏃‍♂️ 누가누가 잘하나 · 오래 달리기</h2><div id="race"></div><small>별을 모을수록 앞으로 달려요. 1등에게는 왕관 👑</small></div>
-<div class="card"><div class="row"><div>가족이 모은 별<div class="big">⭐ <span id="stars">0</span>개</div></div><div style="text-align:right">오늘 별<div class="big" id="todayStars">0</div></div></div></div>
+<div class="card"><div class="row"><div>가족이 모은 별<div class="big">⭐ <span id="stars">0</span>개</div></div><div style="text-align:right">연속 기록<div class="big">🔥 <span id="streak">0</span>일</div><small>오늘 별 <span id="todayStars">0</span>개</small></div></div><div id="miles" style="display:flex;justify-content:space-between;text-align:center;margin-top:14px"></div><p id="nextMile" style="text-align:center;color:#5b6b82"></p></div>
 <div class="card"><h2>📚 가족 책 읽기 챌린지</h2><div class="row"><b id="books">0 / 42권</b><button class="act" id="addBook">+1권 읽었어요</button></div><div class="bar" style="margin-top:12px"><i id="bookBar"></i></div><small>아빠 20권 · 엄마 9권(4월부터) · 태양 12권 · 하늘 1권</small></div>
 <div class="tabs" id="tabs"></div>
 <div class="card"><h2 id="memberTitle"></h2><div id="goals"></div><small>오늘 한 것만 체크하세요. 체크하면 가족 모두에게 바로 저장돼요.</small></div>
@@ -44,6 +44,15 @@ const MEMBERS=[
 {id:'taeyang',name:'아들 태양',face:'☀️',goals:['중학교 친구들과 친하게 지내기','초등수학 과정 이해하기','가능하면 자전거로 등교하기','컴퓨터 대신 책 읽기','수업시간 졸거나 딴짓 하지 않기'],notes:['애주: 스트레스 관리 잘 하면서 공부하렴!! 5/5','하늘: 못 알아듣겠어 (글씨체 좀)','아빠: 하루하루 복리를 지키며 실천']},
 {id:'haneul',name:'딸 하늘',face:'☁️',goals:['공부 미루지 않기','우유 남기지 않기','책 한 권 읽기','집에 오자마자 자기'],notes:['애주: 시간을 생각하면서 계획을 잘 세워보자','아빠: 책 많이 읽으면 선물 준다요']}
 ];
+
+function charSVG(id,size=72){
+ const common=(skin,body,extra='')=>`<svg width="${size}" height="${size}" viewBox="0 0 100 100">${extra}<circle cx="50" cy="38" r="22" fill="${skin}"/><circle cx="42" cy="38" r="3" fill="#24324a"/><circle cx="58" cy="38" r="3" fill="#24324a"/><path d="M42 47 Q50 54 58 47" stroke="#24324a" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="34" cy="45" r="5" fill="#ffb3ba" opacity=".8"/><circle cx="66" cy="45" r="5" fill="#ffb3ba" opacity=".8"/><path d="M25 92 Q28 62 50 62 Q72 62 75 92 Z" fill="${body}"/><path d="M72 68 Q86 58 84 44" stroke="${skin}" stroke-width="9" fill="none" stroke-linecap="round"/></svg>`;
+ if(id==='dad')return common('#ffe3c2','#f3e5c3','<path d="M24 34 Q50 6 76 34 L76 40 L24 40Z" fill="#e63946"/><rect x="42" y="18" width="16" height="12" rx="3" fill="#ffd166"/><text x="50" y="28" text-anchor="middle" font-size="9" font-weight="900" fill="#7a3b00">119</text><rect x="25" y="76" width="50" height="7" fill="#ffd166"/>');
+ if(id==='mom')return common('#ffe3c2','#ff9eb5','<path d="M27 38 Q27 12 50 12 Q73 12 73 38 L73 62 L62 62 L62 34 Q50 24 38 34 L38 62 L27 62Z" fill="#6b4226"/><circle cx="68" cy="22" r="6" fill="#ff6b9d"/>');
+ if(id==='taeyang')return common('#ffe3c2','#ffb703','<g stroke="#ffb703" stroke-width="5" stroke-linecap="round"><path d="M50 4v10M22 16l7 7M78 16l-7 7M14 40h10M76 40h10"/></g><path d="M28 34 Q32 14 50 14 Q68 14 72 34 Q60 24 50 24 Q40 24 28 34" fill="#3a2a1a"/>');
+ return common('#ffe3c2','#4cc9f0','<ellipse cx="26" cy="20" rx="14" ry="8" fill="#fff"/><ellipse cx="74" cy="16" rx="12" ry="7" fill="#fff"/><circle cx="27" cy="42" r="11" fill="#3a2a1a"/><circle cx="73" cy="42" r="11" fill="#3a2a1a"/><circle cx="27" cy="42" r="4" fill="#ff9eb5"/><circle cx="73" cy="42" r="4" fill="#ff9eb5"/><path d="M30 34 Q34 16 50 16 Q66 16 70 34 Q58 25 50 25 Q42 25 30 34" fill="#3a2a1a"/>');
+}
+
 const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});
 let state=JSON.parse(localStorage.getItem('familyGoals2027')||'null')||{checks:{},books:0,notes:[],updated:0};
 let current='dad';
@@ -51,11 +60,17 @@ const $=id=>document.getElementById(id);
 function saveLocal(){localStorage.setItem('familyGoals2027',JSON.stringify(state))}
 function stars(){return Object.values(state.checks).reduce((a,d)=>a+Object.values(d).filter(Boolean).length,0)}
 function render(){
- $('family').innerHTML=MEMBERS.map(m=>{let n=Object.values(state.checks).reduce((a,d)=>a+Object.entries(d).filter(([k,v])=>v&&k.startsWith(m.id+':')).length,0);return `<div class="person"><div class="face">${m.face}</div><div class="name">${m.name}</div>⭐ ${n}</div>`}).join('');
+ $('family').innerHTML=MEMBERS.map(m=>{let n=Object.values(state.checks).reduce((a,d)=>a+Object.entries(d).filter(([k,v])=>v&&k.startsWith(m.id+':')).length,0);return `<div class="person"><div>${charSVG(m.id,76)}</div><div class="name">${m.name}</div>⭐ ${n}</div>`}).join('');
 
  const counts=MEMBERS.map(m=>Object.values(state.checks).reduce((a,d)=>a+Object.entries(d).filter(([k,v])=>v&&k.startsWith(m.id+':')).length,0));
  const max=Math.max(10,...counts), order=[...counts].sort((a,b)=>b-a);
- $('race').innerHTML=MEMBERS.map((m,i)=>{const pct=6+counts[i]/max*84, rank=order.indexOf(counts[i])+1;return `<div class="lane"><div class="runner" style="left:${pct}%">${counts[i]>0&&rank===1?'<span class="crown">👑</span>':''}<div class="face">${m.face}</div><div class="tag"><span class="rank">${rank}등</span> ${m.name.split(' ')[1]} ⭐${counts[i]}</div></div></div>`}).join('');
+ $('race').innerHTML=MEMBERS.map((m,i)=>{const pct=6+counts[i]/max*84, rank=order.indexOf(counts[i])+1;return `<div class="lane"><div class="runner" style="left:${pct}%">${counts[i]>0&&rank===1?'<span class="crown">👑</span>':''}<div>${charSVG(m.id,76)}</div><div class="tag"><span class="rank">${rank}등</span> ${m.name.split(' ')[1]} ⭐${counts[i]}</div></div></div>`}).join('');
+
+ const days=Object.keys(state.checks).filter(d=>Object.values(state.checks[d]).some(Boolean)).sort();let streak=0;let cur=new Date(today+'T00:00:00+09:00');
+ while(days.includes(cur.toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'}))){streak++;cur.setDate(cur.getDate()-1)}
+ $('streak').textContent=streak;
+ const ms=[10,30,50,100,200,365];$('miles').innerHTML=ms.map(x=>`<div style="font-size:26px;opacity:${stars()>=x?1:.3}">⭐<div style="font-size:13px">${x}</div></div>`).join('');
+ const nx=ms.find(x=>stars()<x);$('nextMile').textContent=nx?`다음 스티커까지 별 ${nx-stars()}개 남았어요!`:'모든 스티커 완성! 🎉';
  $('stars').textContent=stars(); $('todayStars').textContent=Object.values(state.checks[today]||{}).filter(Boolean).length;
  $('books').textContent=`${state.books} / 42권`; $('bookBar').style.width=Math.min(100,state.books/42*100)+'%';
  $('tabs').innerHTML=MEMBERS.map(m=>`<button class="${m.id===current?'on':''}" onclick="current='${m.id}';render()">${m.face} ${m.name}</button>`).join('');
@@ -67,7 +82,7 @@ function render(){
 }
 function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 window.toggleGoal=(k,v)=>{state.checks[today][k]=v;changed()};
-$('addBook').onclick=()=>{state.books=Math.min(42,state.books+1);changed()};
+$('addBook').onclick=()=>{state.booksBy=state.booksBy||{};state.booksBy[current]=(state.booksBy[current]||0)+1;state.books=Object.values(state.booksBy).reduce((a,b)=>a+b,0);changed()};
 $('addNote').onclick=()=>{const t=$('noteText').value.trim();if(!t)return;state.notes.push({member:current,name:$('noteName').value.trim(),text:t});$('noteText').value='';changed()};
 let client=null;
 function changed(){state.updated=Date.now();saveLocal();render();publish()}
