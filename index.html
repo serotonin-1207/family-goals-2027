@@ -53,15 +53,7 @@ const MEMBERS=[
 {id:'mom',name:'엄마 애주',short:'애주',color:'#ff9eb5',book:9,goals:['자전거 타기','복근 운동 30분 (주 2~3회)','책 읽기 (한 달 1권, 4월부터)'],notes:['태양: 자전거 운동 꼭 해요','은호: 힘내세요, 운동 같이해요 ♡']},
 {id:'taeyang',name:'아들 태양',short:'태양',color:'#ffb703',book:12,goals:['중학교 친구들과 친하게 지내기','초등수학 과정 이해하기','가능하면 자전거로 등교하기','컴퓨터 대신 책 읽기','수업시간 졸거나 딴짓 하지 않기'],notes:['애주: 스트레스 관리 잘 하면서 공부하렴!! 5/5','하늘: 못 알아듣겠어 (글씨체 좀)','아빠: 하루하루 복리를 지키며 실천']},
 {id:'haneul',name:'딸 하늘',short:'하늘',color:'#38bdf8',book:1,goals:['공부 미루지 않기','우유 남기지 않기','책 한 권 읽기','집에 오자마자 자기'],notes:['애주: 시간을 생각하면서 계획을 잘 세워보자','아빠: 책 많이 읽으면 선물 준다요']}];
-function charSVG(id,size=78){
- const body={dad:'#f6ead2',mom:'#ff9eb5',taeyang:'#ffb703',haneul:'#38bdf8'}[id];
- let back='',front='';
- if(id==='dad')front='<path d="M24 40 Q26 10 50 10 Q74 10 76 40Z" fill="#e63946"/><rect x="18" y="38" width="64" height="9" rx="4.5" fill="#b91c1c"/><rect x="40" y="16" width="20" height="15" rx="4" fill="#ffd166"/><text x="50" y="27" text-anchor="middle" font-size="10" font-weight="900" fill="#7a3b00">119</text><rect x="27" y="78" width="46" height="7" fill="#ffd166"/>';
- if(id==='mom'){back='<rect x="23" y="14" width="54" height="58" rx="26" fill="#5b3a24"/>';front='<path d="M28 42 Q29 16 50 16 Q71 16 72 42 Q62 28 50 28 Q38 28 28 42" fill="#5b3a24"/><circle cx="70" cy="23" r="7" fill="#ff6b9d"/><circle cx="70" cy="23" r="3" fill="#ffd166"/>';}
- if(id==='taeyang'){back='<g stroke="#ffb703" stroke-width="6" stroke-linecap="round"><path d="M50 1v11M18 12l8 8M82 12l-8 8M10 40h11M79 40h11"/></g>';front='<path d="M28 42 Q29 16 50 16 Q71 16 72 42 Q60 28 50 28 Q40 28 28 42" fill="#2f2117"/>';}
- if(id==='haneul'){back='<ellipse cx="22" cy="16" rx="16" ry="9" fill="#fff"/><ellipse cx="78" cy="12" rx="14" ry="8" fill="#fff"/><circle cx="24" cy="46" r="13" fill="#2f2117"/><circle cx="76" cy="46" r="13" fill="#2f2117"/>';front='<path d="M28 42 Q29 16 50 16 Q71 16 72 42 Q60 28 50 28 Q40 28 28 42" fill="#2f2117"/><circle cx="25" cy="35" r="4.5" fill="#ff9eb5"/><circle cx="75" cy="35" r="4.5" fill="#ff9eb5"/>';}
- return `<svg width="${size}" height="${size}" viewBox="0 0 100 104">${back}<path d="M39 90 L35 101 M61 90 L65 101" stroke="#24324a" stroke-width="7" stroke-linecap="round"/><circle cx="50" cy="42" r="22" fill="#ffe3c2"/>${front}<circle cx="42" cy="43" r="3.2" fill="#24324a"/><circle cx="58" cy="43" r="3.2" fill="#24324a"/><path d="M42 52 Q50 59 58 52" stroke="#24324a" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="34" cy="50" r="5.5" fill="#ffb3ba"/><circle cx="66" cy="50" r="5.5" fill="#ffb3ba"/><path d="M25 94 Q28 64 50 64 Q72 64 75 94Z" fill="${body}"/><path d="M28 72 Q16 80 19 90" stroke="#ffe3c2" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M72 72 Q86 62 84 46" stroke="#ffe3c2" stroke-width="8" fill="none" stroke-linecap="round"/></svg>`;
-}
+function charSVG(id,size=78){return `<img src="assets/${id}.jpg" alt="" style="width:${size}px;height:${size*1.18}px;object-fit:contain;mix-blend-mode:multiply">`;}
 const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});
 let state=JSON.parse(localStorage.getItem('familyGoals2027')||'null')||{checks:{},books:0,booksBy:{},notes:[],updated:0};
 state.booksBy=state.booksBy||{};let current='dad';const $=id=>document.getElementById(id);
