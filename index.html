@@ -14,11 +14,22 @@
 button.act{border:0;border-radius:14px;padding:11px 15px;background:#ff7b7b;color:#fff;font-weight:800}
 .note{background:#ffd6e7;border-radius:6px 6px 18px 6px;padding:13px;margin:10px 0;transform:rotate(-.5deg);box-shadow:0 4px 10px #0001}
 small{color:#718096}textarea,input[type=text]{width:100%;padding:12px;border:1px solid #dde5ee;border-radius:14px;font:inherit;margin:6px 0}
+
+.race{background:linear-gradient(#dff4ff,#fff);border-radius:24px;padding:16px;margin:14px 0;box-shadow:0 6px 24px #5a7a9a22;overflow:hidden}
+.lane{position:relative;height:62px;margin:10px 0;border-radius:16px;background:repeating-linear-gradient(90deg,#f6c177 0 46px,#eeb26d 46px 48px);border-bottom:3px dashed #fff}
+.lane:before{content:"";position:absolute;left:54px;top:0;bottom:0;border-left:3px solid #fff}
+.lane:after{content:"🏁";position:absolute;right:6px;top:16px;font-size:24px}
+.runner{position:absolute;top:2px;left:4%;transition:left 1.2s cubic-bezier(.2,.9,.3,1.2);text-align:center;width:58px;margin-left:-29px;animation:bob .45s infinite alternate ease-in-out}
+.runner .face{font-size:34px;line-height:1;filter:drop-shadow(0 3px 2px #0003)}
+.runner .tag{font-size:11px;font-weight:900;background:#fff;border-radius:99px;padding:1px 6px;white-space:nowrap}
+@keyframes bob{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-6px) rotate(2deg)}}
+.crown{position:absolute;top:-14px;right:2px;font-size:18px;animation:bob .4s infinite alternate}
+.rank{font-weight:900;color:#e05a5a}
 @media(max-width:520px){.face{font-size:34px}.name{font-size:14px}h1{font-size:27px}}
 </style></head><body><div class="wrap">
 <h1>2027 우리 가족 다짐 🌱</h1><div class="sub">하루하루 복리처럼, 별을 모아요 ⭐</div>
 <button id="sync">🟡 동기화 연결 중…</button>
-<div class="family" id="family"></div>
+<div class="family" id="family"></div><div class="race"><h2>🏃‍♂️ 누가누가 잘하나 · 오래 달리기</h2><div id="race"></div><small>별을 모을수록 앞으로 달려요. 1등에게는 왕관 👑</small></div>
 <div class="card"><div class="row"><div>가족이 모은 별<div class="big">⭐ <span id="stars">0</span>개</div></div><div style="text-align:right">오늘 별<div class="big" id="todayStars">0</div></div></div></div>
 <div class="card"><h2>📚 가족 책 읽기 챌린지</h2><div class="row"><b id="books">0 / 42권</b><button class="act" id="addBook">+1권 읽었어요</button></div><div class="bar" style="margin-top:12px"><i id="bookBar"></i></div><small>아빠 20권 · 엄마 9권(4월부터) · 태양 12권 · 하늘 1권</small></div>
 <div class="tabs" id="tabs"></div>
@@ -41,6 +52,10 @@ function saveLocal(){localStorage.setItem('familyGoals2027',JSON.stringify(state
 function stars(){return Object.values(state.checks).reduce((a,d)=>a+Object.values(d).filter(Boolean).length,0)}
 function render(){
  $('family').innerHTML=MEMBERS.map(m=>{let n=Object.values(state.checks).reduce((a,d)=>a+Object.entries(d).filter(([k,v])=>v&&k.startsWith(m.id+':')).length,0);return `<div class="person"><div class="face">${m.face}</div><div class="name">${m.name}</div>⭐ ${n}</div>`}).join('');
+
+ const counts=MEMBERS.map(m=>Object.values(state.checks).reduce((a,d)=>a+Object.entries(d).filter(([k,v])=>v&&k.startsWith(m.id+':')).length,0));
+ const max=Math.max(10,...counts), order=[...counts].sort((a,b)=>b-a);
+ $('race').innerHTML=MEMBERS.map((m,i)=>{const pct=6+counts[i]/max*84, rank=order.indexOf(counts[i])+1;return `<div class="lane"><div class="runner" style="left:${pct}%">${counts[i]>0&&rank===1?'<span class="crown">👑</span>':''}<div class="face">${m.face}</div><div class="tag"><span class="rank">${rank}등</span> ${m.name.split(' ')[1]} ⭐${counts[i]}</div></div></div>`}).join('');
  $('stars').textContent=stars(); $('todayStars').textContent=Object.values(state.checks[today]||{}).filter(Boolean).length;
  $('books').textContent=`${state.books} / 42권`; $('bookBar').style.width=Math.min(100,state.books/42*100)+'%';
  $('tabs').innerHTML=MEMBERS.map(m=>`<button class="${m.id===current?'on':''}" onclick="current='${m.id}';render()">${m.face} ${m.name}</button>`).join('');
