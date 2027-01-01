@@ -42,7 +42,11 @@ small{color:#64748b}
 <div class="card"><h2>🏃 누가누가 잘하나 · 오래 달리기</h2><div id="race"></div><small>별을 모을수록 앞으로 달려요. 1등에게는 왕관 👑</small></div>
 <div class="card"><div class="row"><div>가족이 모은 별<div class="big">⭐ <span id="stars">0</span>개</div></div><div style="text-align:right">연속 기록<div class="big">🔥 <span id="streak">0</span>일</div><small>오늘 별 <span id="todayStars">0</span>개</small></div></div><div id="miles" style="display:flex;justify-content:space-between;text-align:center;margin-top:16px"></div><p id="nextMile" style="text-align:center;font-weight:700;color:#64748b"></p></div>
 <div class="card"><div class="row"><h2>📚 가족 책 읽기 챌린지</h2><b id="books" style="color:#0284c7;font-size:20px">0 / 42권</b></div><div class="bar"><i id="bookBar"></i></div><div id="bookRows"></div></div>
-<div class="card"><h2>📅 날짜별 기록</h2><div class="row"><button class="act" style="background:#e2e8f0;color:#334155" onclick="moveDay(-1)">◀ 전날</button><b id="dateLabel"></b><button class="act" style="background:#e2e8f0;color:#334155" onclick="moveDay(1)">다음날 ▶</button></div><div id="weekGraph" style="margin-top:16px"></div></div><div class="tabs" id="tabs"></div>
+<div class="card"><h2>📅 날짜별 기록</h2><div class="row"><button class="act" style="background:#e2e8f0;color:#334155" onclick="moveDay(-1)">◀ 전날</button><b id="dateLabel"></b><button class="act" style="background:#e2e8f0;color:#334155" onclick="moveDay(1)">다음날 ▶</button></div><div id="weekGraph" style="margin-top:16px"></div></div><div class="card"><h2>🏆 이번 주 챔피언</h2><div id="champion" style="text-align:center"></div></div>
+<div class="card"><h2>🗓️ 월간 스티커 달력</h2><div id="calendar"></div></div>
+<div class="card"><h2>📖 읽은 책 목록</h2><div id="bookList"></div></div>
+<div class="card"><h2>💾 기록 백업</h2><button class="act" style="background:#38bdf8" onclick="backup()">백업 파일 내려받기</button> <label class="act" style="background:#e2e8f0;color:#334155;display:inline-block">복원하기<input type="file" accept=".json" style="display:none" onchange="restore(this)"></label></div>
+<div class="tabs" id="tabs"></div>
 <div class="card" style="border-radius:8px 8px 30px 30px;margin-top:0"><h2 id="memberTitle"></h2><div id="goals"></div><small>오늘 한 것만 체크하세요. 체크하면 가족 모두에게 바로 저장돼요.</small></div>
 <div class="card"><h2>💌 응원 메모</h2><div id="notes"></div><input id="noteName" type="text" placeholder="누가 쓰나요? 예: 아빠"><textarea id="noteText" rows="2" placeholder="응원 한마디"></textarea><button class="act" id="addNote" style="background:#ff6b9d">메모 붙이기</button></div>
 </div>
@@ -77,11 +81,20 @@ function render(){
  const last7=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-(6-i));return d.toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'})});
  $('weekGraph').innerHTML='<b>최근 7일 가족 별</b><div style="display:flex;align-items:flex-end;gap:8px;height:90px;margin-top:10px">'+last7.map(d=>{const n=Object.values(state.checks[d]||{}).filter(Boolean).length;return `<div style="flex:1;text-align:center"><div style="font-weight:900">${n}</div><div style="height:${8+n*7}px;background:linear-gradient(180deg,#ffd93d,#ff7b7b);border-radius:8px 8px 0 0"></div><small>${d.slice(8)}일</small></div>`}).join('')+'</div>'
  +MEMBERS.map(m=>{const n=last7.reduce((a,d)=>a+Object.entries(state.checks[d]||{}).filter(([k,v])=>v&&k.startsWith(m.id+':')).length,0);const tot=(((state.goals||{})[m.id]||m.goals).length)*7;const pct=Math.round(n/tot*100);return `<div class="bookrow" style="grid-template-columns:40px 40px 1fr 52px">${charSVG(m.id,36)}<b style="color:${m.color}">${m.short}</b><div class="bar" style="height:12px"><i style="width:${pct}%;background:${m.color}"></i></div><span>주간 ${pct}%</span></div>`}).join('');
+
+ const wk=MEMBERS.map(m=>last7.reduce((a,d)=>a+Object.entries(state.checks[d]||{}).filter(([k,v])=>v&&k.startsWith(m.id+':')).length,0)/(((state.goals||{})[m.id]||m.goals).length));
+ const champ=MEMBERS[wk.indexOf(Math.max(...wk))];
+ $('champion').innerHTML=Math.max(...wk)>0?`${charSVG(champ.id,110)}<div class="big" style="color:${champ.color}">👑 ${champ.name}</div><small>이번 주 달성률 1등!</small>`:'<small>아직 챔피언이 없어요. 오늘 첫 체크를 해보세요!</small>';
+ const now=new Date(),y=now.getFullYear(),mo=now.getMonth(),first=new Date(y,mo,1).getDay(),last=new Date(y,mo+1,0).getDate();
+ let cal=`<b>${y}년 ${mo+1}월</b><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px;text-align:center">`+['일','월','화','수','목','금','토'].map(d=>`<small><b>${d}</b></small>`).join('')+Array(first).fill('<div></div>').join('');
+ for(let d=1;d<=last;d++){const ds=`${y}-${String(mo+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;const n=Object.values(state.checks[ds]||{}).filter(Boolean).length;cal+=`<div style="background:${ds===today?'#ffe0ec':n?'#fff3cf':'#f1f5f9'};border-radius:12px;padding:7px 0"><b>${d}</b><div>${n?'⭐'.repeat(Math.min(3,n)):'·'}</div></div>`}
+ $('calendar').innerHTML=cal+'</div>';
+ $('bookList').innerHTML=(state.bookTitles||[]).length?(state.bookTitles||[]).map(b=>{const m=MEMBERS.find(x=>x.id===b.member);return `<div class="goal">${charSVG(b.member,38)}<label>${esc(b.title)}</label><small>${m.short} · ${b.date}</small></div>`}).join(''):'<small>아직 기록된 책이 없어요. +1권을 누를 때 제목을 적어보세요.</small>';
  $('tabs').innerHTML=MEMBERS.map(m=>`<button class="${m.id===current?'on':''}" style="${m.id===current?'background:'+m.color:''}" onclick="current='${m.id}';notePage=0;render()">${charSVG(m.id,34)}<br>${m.short}</button>`).join('');
  const m=MEMBERS.find(x=>x.id===current);$('memberTitle').innerHTML=`<span style="display:flex;align-items:center;gap:10px">${charSVG(m.id,54)} ${m.name}의 오늘 다짐</span>`;
  state.checks[selDate]=state.checks[selDate]||{};$('dateLabel').textContent=selDate+(selDate===today?' (오늘)':'');
  state.goals=state.goals||{};const gs=state.goals[m.id]||m.goals;
- $('goals').innerHTML=gs.map((g,i)=>{const k=m.id+':'+i;return `<div class="goal"><input type="checkbox" id="g${i}" ${state.checks[selDate][k]?'checked':''} onchange="toggleGoal('${k}',this.checked)"><label for="g${i}">${esc(g)}</label><button onclick="editGoal(${i})">수정</button><button onclick="delGoal(${i})">삭제</button></div>`}).join('')+`<button class="act" style="background:${m.color};margin-top:10px" onclick="addGoal()">+ 다짐 추가</button>`;
+ $('goals').innerHTML=gs.map((g,i)=>{const k=m.id+':'+i;return `<div class="goal"><input type="checkbox" id="g${i}" ${state.checks[selDate][k]?'checked':''} onchange="toggleGoal('${k}',this.checked)"><label for="g${i}">${esc(g)} ${goalStreak(k)>=2?'🔥'+goalStreak(k)+'일 연속':''}</label><button onclick="editGoal(${i})">수정</button><button onclick="delGoal(${i})">삭제</button></div>`}).join('')+`<button class="act" style="background:${m.color};margin-top:10px" onclick="addGoal()">+ 다짐 추가</button>`;
  state.hiddenNotes=state.hiddenNotes||[];state.editedNotes=state.editedNotes||{};
  const defaults=m.notes.map((t,i)=>({name:'',text:state.editedNotes[current+':'+i]||t,def:i})).filter(n=>!state.hiddenNotes.includes(current+':'+n.def));
  const customs=state.notes.map((n,i)=>({...n,idx:i})).filter(n=>n.member===current);
@@ -93,6 +106,9 @@ function render(){
 }
 window.editNote=(type,i)=>{const m=MEMBERS.find(x=>x.id===current);const cur=type==='def'?((state.editedNotes||{})[current+':'+i]||m.notes[i]):state.notes[i].text;const t=prompt('응원 메모 수정',cur);if(t===null||!t.trim())return;if(type==='def'){state.editedNotes=state.editedNotes||{};state.editedNotes[current+':'+i]=t.trim()}else state.notes[i].text=t.trim();changed()};
 window.delNote=(type,i)=>{if(!confirm('이 메모를 삭제할까요?'))return;if(type==='def'){state.hiddenNotes=state.hiddenNotes||[];state.hiddenNotes.push(current+':'+i)}else state.notes.splice(i,1);changed()};
+function goalStreak(k){let n=0,d=new Date();while((state.checks[d.toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'})]||{})[k]){n++;d.setDate(d.getDate()-1)}return n}
+window.backup=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.download='family-goals-backup.json';a.click()};
+window.restore=input=>{const f=input.files[0];if(!f)return;f.text().then(t=>{try{state=JSON.parse(t);changed();alert('복원했어요')}catch(e){alert('파일을 읽지 못했어요')}})};
 function myGoals(){state.goals=state.goals||{};if(!state.goals[current])state.goals[current]=[...MEMBERS.find(x=>x.id===current).goals];return state.goals[current]}
 window.addGoal=()=>{const t=prompt('새 다짐을 입력하세요');if(!t||!t.trim())return;myGoals().push(t.trim());changed()};
 window.editGoal=i=>{const g=myGoals();const t=prompt('다짐 수정',g[i]);if(t===null||!t.trim())return;g[i]=t.trim();changed()};
@@ -100,7 +116,7 @@ window.delGoal=i=>{if(!confirm('이 다짐을 삭제할까요?'))return;myGoals(
 window.moveDay=d=>{const x=new Date(selDate+'T00:00:00+09:00');x.setDate(x.getDate()+d);const nd=x.toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});if(nd>today){alert('미래 날짜는 체크할 수 없어요');return}selDate=nd;render()};
 function confetti(){for(let i=0;i<28;i++){const e=document.createElement('div');e.textContent=['⭐','🎉','✨','💛'][i%4];e.style.cssText=`position:fixed;left:${45+Math.random()*20}%;top:55%;font-size:${18+Math.random()*18}px;z-index:99;pointer-events:none;transition:all 1s ease-out`;document.body.appendChild(e);requestAnimationFrame(()=>{e.style.transform=`translate(${(Math.random()-.5)*320}px,${-180-Math.random()*220}px) rotate(${Math.random()*360}deg)`;e.style.opacity=0});setTimeout(()=>e.remove(),1100)}}
 window.toggleGoal=(k,v)=>{state.checks[selDate][k]=v;if(v)confetti();changed()};
-window.addBook=id=>{state.booksBy[id]=(state.booksBy[id]||0)+1;changed()};window.subBook=id=>{state.booksBy[id]=Math.max(0,(state.booksBy[id]||0)-1);changed()};
+window.addBook=id=>{const t=prompt('읽은 책 제목 (안 적어도 돼요)');state.booksBy[id]=(state.booksBy[id]||0)+1;if(t&&t.trim()){state.bookTitles=state.bookTitles||[];state.bookTitles.unshift({member:id,title:t.trim(),date:today})}changed()};window.subBook=id=>{state.booksBy[id]=Math.max(0,(state.booksBy[id]||0)-1);changed()};
 $('addNote').onclick=()=>{const t=$('noteText').value.trim();if(!t)return;state.notes.push({member:current,name:$('noteName').value.trim(),text:t});$('noteText').value='';changed()};
 let client=null;const TOPIC='family-goals-2027/serotonin-1207-9f3k7x2m';
 function changed(){state.updated=Date.now();localStorage.setItem('familyGoals2027',JSON.stringify(state));render();publish()}
