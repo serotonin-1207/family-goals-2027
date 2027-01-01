@@ -1,0 +1,72 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2027 우리 가족 다짐</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;background:linear-gradient(#bfe7ff,#fff7d6);color:#24324a}
+.wrap{max-width:760px;margin:auto;padding:20px 14px 50px}h1{text-align:center;margin:10px 0 4px;font-size:32px}.sub{text-align:center;color:#5b6b82;margin-bottom:12px}
+#sync{display:block;margin:0 auto 16px;border:0;border-radius:999px;padding:9px 16px;background:#fff;font-weight:700;box-shadow:0 3px 12px #0002}
+.family{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center;margin:14px 0}.person{background:#ffffffcc;border-radius:20px;padding:12px 4px}.face{font-size:44px}.name{font-weight:800}
+.card{background:#fff;border-radius:24px;padding:18px;margin:14px 0;box-shadow:0 6px 24px #5a7a9a22}h2{margin:0 0 12px}
+.goal{display:flex;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid #edf1f6}.goal:last-child{border:0}
+.goal input{width:26px;height:26px;accent-color:#ff7b7b}.goal label{flex:1;font-size:17px;line-height:1.35}
+.tabs{display:flex;gap:8px;overflow:auto;padding:4px 0}.tabs button{border:0;border-radius:999px;padding:10px 16px;background:#fff;font-weight:800;white-space:nowrap}.tabs button.on{background:#24324a;color:#fff}
+.big{font-size:34px;font-weight:900}.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.bar{height:16px;background:#edf1f6;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#ffb84d,#ff7b7b);width:0;transition:.3s}
+button.act{border:0;border-radius:14px;padding:11px 15px;background:#ff7b7b;color:#fff;font-weight:800}
+.note{background:#ffd6e7;border-radius:6px 6px 18px 6px;padding:13px;margin:10px 0;transform:rotate(-.5deg);box-shadow:0 4px 10px #0001}
+small{color:#718096}textarea,input[type=text]{width:100%;padding:12px;border:1px solid #dde5ee;border-radius:14px;font:inherit;margin:6px 0}
+@media(max-width:520px){.face{font-size:34px}.name{font-size:14px}h1{font-size:27px}}
+</style></head><body><div class="wrap">
+<h1>2027 우리 가족 다짐 🌱</h1><div class="sub">하루하루 복리처럼, 별을 모아요 ⭐</div>
+<button id="sync">🟡 동기화 연결 중…</button>
+<div class="family" id="family"></div>
+<div class="card"><div class="row"><div>가족이 모은 별<div class="big">⭐ <span id="stars">0</span>개</div></div><div style="text-align:right">오늘 별<div class="big" id="todayStars">0</div></div></div></div>
+<div class="card"><h2>📚 가족 책 읽기 챌린지</h2><div class="row"><b id="books">0 / 42권</b><button class="act" id="addBook">+1권 읽었어요</button></div><div class="bar" style="margin-top:12px"><i id="bookBar"></i></div><small>아빠 20권 · 엄마 9권(4월부터) · 태양 12권 · 하늘 1권</small></div>
+<div class="tabs" id="tabs"></div>
+<div class="card"><h2 id="memberTitle"></h2><div id="goals"></div><small>오늘 한 것만 체크하세요. 체크하면 가족 모두에게 바로 저장돼요.</small></div>
+<div class="card"><h2>💌 응원 메모</h2><div id="notes"></div><input id="noteName" type="text" placeholder="누가 쓰나요? 예: 아빠"><textarea id="noteText" rows="2" placeholder="응원 한마디"></textarea><button class="act" id="addNote">메모 붙이기</button></div>
+</div>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+const MEMBERS=[
+{id:'dad',name:'아빠 은호',face:'👨‍🚒',goals:['책 읽기','영어공부 하루 2시간','운동 하루 1시간','집에 오면 핸드폰 거치대에 두고 독서하기'],notes:['태양: 목표를 꼭 계획대로 잘 세워라 4/5','애주: 건강하게, 즐거운 생각도 많이 해요']},
+{id:'mom',name:'엄마 애주',face:'👩',goals:['자전거 타기','복근 운동 30분 (주 2~3회)','책 읽기 (한 달 1권, 4월부터)'],notes:['태양: 자전거 운동 꼭 해요','은호: 힘내세요, 운동 같이해요 ♡']},
+{id:'taeyang',name:'아들 태양',face:'☀️',goals:['중학교 친구들과 친하게 지내기','초등수학 과정 이해하기','가능하면 자전거로 등교하기','컴퓨터 대신 책 읽기','수업시간 졸거나 딴짓 하지 않기'],notes:['애주: 스트레스 관리 잘 하면서 공부하렴!! 5/5','하늘: 못 알아듣겠어 (글씨체 좀)','아빠: 하루하루 복리를 지키며 실천']},
+{id:'haneul',name:'딸 하늘',face:'☁️',goals:['공부 미루지 않기','우유 남기지 않기','책 한 권 읽기','집에 오자마자 자기'],notes:['애주: 시간을 생각하면서 계획을 잘 세워보자','아빠: 책 많이 읽으면 선물 준다요']}
+];
+const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});
+let state=JSON.parse(localStorage.getItem('familyGoals2027')||'null')||{checks:{},books:0,notes:[],updated:0};
+let current='dad';
+const $=id=>document.getElementById(id);
+function saveLocal(){localStorage.setItem('familyGoals2027',JSON.stringify(state))}
+function stars(){return Object.values(state.checks).reduce((a,d)=>a+Object.values(d).filter(Boolean).length,0)}
+function render(){
+ $('family').innerHTML=MEMBERS.map(m=>{let n=Object.values(state.checks).reduce((a,d)=>a+Object.entries(d).filter(([k,v])=>v&&k.startsWith(m.id+':')).length,0);return `<div class="person"><div class="face">${m.face}</div><div class="name">${m.name}</div>⭐ ${n}</div>`}).join('');
+ $('stars').textContent=stars(); $('todayStars').textContent=Object.values(state.checks[today]||{}).filter(Boolean).length;
+ $('books').textContent=`${state.books} / 42권`; $('bookBar').style.width=Math.min(100,state.books/42*100)+'%';
+ $('tabs').innerHTML=MEMBERS.map(m=>`<button class="${m.id===current?'on':''}" onclick="current='${m.id}';render()">${m.face} ${m.name}</button>`).join('');
+ const m=MEMBERS.find(x=>x.id===current); $('memberTitle').textContent=`${m.face} ${m.name}의 오늘 다짐`;
+ state.checks[today]=state.checks[today]||{};
+ $('goals').innerHTML=m.goals.map((g,i)=>{const k=m.id+':'+i;return `<div class="goal"><input type="checkbox" id="g${i}" ${state.checks[today][k]?'checked':''} onchange="toggleGoal('${k}',this.checked)"><label for="g${i}">${g}</label></div>`}).join('');
+ const all=[...m.notes.map(t=>({name:'',text:t})),...state.notes.filter(n=>n.member===current)];
+ $('notes').innerHTML=all.map(n=>`<div class="note">${n.name?'<b>'+escapeHtml(n.name)+'</b><br>':''}${escapeHtml(n.text)}</div>`).join('')||'<small>아직 메모가 없어요.</small>';
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+window.toggleGoal=(k,v)=>{state.checks[today][k]=v;changed()};
+$('addBook').onclick=()=>{state.books=Math.min(42,state.books+1);changed()};
+$('addNote').onclick=()=>{const t=$('noteText').value.trim();if(!t)return;state.notes.push({member:current,name:$('noteName').value.trim(),text:t});$('noteText').value='';changed()};
+let client=null;
+function changed(){state.updated=Date.now();saveLocal();render();publish()}
+function publish(){if(client&&client.connected){client.publish(TOPIC,JSON.stringify(state),{qos:1,retain:true});$('sync').textContent='🟢 동기화됨 · 가족 모두 같은 기록'}}
+const TOPIC='family-goals-2027/serotonin-1207-9f3k7x2m';
+function connect(){
+ try{
+  client=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{clientId:'fam-'+Math.random().toString(16).slice(2),clean:true,connectTimeout:8000,reconnectPeriod:3000});
+  client.on('connect',()=>{client.subscribe(TOPIC,{qos:1});$('sync').textContent='🟢 동기화됨 · 가족 모두 같은 기록';setTimeout(()=>{if(state.updated)publish()},800)});
+  client.on('message',(t,p)=>{try{const s=JSON.parse(p.toString());if(s.updated>state.updated){state=s;saveLocal();render()}}catch(e){}});
+  client.on('offline',()=>$('sync').textContent='🟠 오프라인 · 이 기기에 저장 중');
+  client.on('error',()=>$('sync').textContent='🟠 연결 재시도 중…');
+ }catch(e){$('sync').textContent='🟠 오프라인 · 이 기기에 저장 중'}
+}
+$('sync').onclick=()=>{if(!client||!client.connected)connect()};
+render();connect();
+</script></body></html>
