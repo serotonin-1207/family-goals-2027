@@ -25,7 +25,7 @@ h2{margin:0 0 14px;letter-spacing:-.5px}.big{font-size:38px;font-weight:950;lett
 .crown{position:absolute;top:-6px;right:8px;font-size:20px;z-index:3}
 @keyframes bob{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-7px) rotate(2deg)}}
 .bar{height:18px;background:#e6eef7;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd93d,#ff7b7b);transition:.4s}
-.bookrow{display:grid;grid-template-columns:46px 44px 1fr 70px 66px;gap:10px;align-items:center;margin:12px 0}
+.bookrow{display:grid;grid-template-columns:42px 40px 1fr 62px 54px 54px;gap:10px;align-items:center;margin:12px 0}
 button.act{border:0;border-radius:999px;padding:10px 14px;color:#fff;font-weight:900;cursor:pointer;box-shadow:0 6px 14px #0002}
 .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0 0}
 .tabs button{border:2px solid #fff;border-radius:20px 20px 8px 8px;padding:12px 2px;background:#ffffffb8;font-weight:950;cursor:pointer}
@@ -35,7 +35,7 @@ button.act{border:0;border-radius:999px;padding:10px 14px;color:#fff;font-weight
 .note button{float:right;border:0;background:#ffffffaa;border-radius:999px;padding:5px 9px;margin-left:5px;font-weight:800;cursor:pointer}.note{background:linear-gradient(180deg,#ffe0ec,#ffc7dd);border-radius:6px 6px 20px 6px;padding:14px;margin:10px 0;transform:rotate(-.6deg);box-shadow:0 8px 16px #0001}
 input[type=text],textarea{width:100%;padding:13px;border:2px solid #e1ebf5;border-radius:16px;font:inherit;margin:6px 0}
 small{color:#64748b}
-@media(max-width:520px){h1{font-size:31px}.person .nm{font-size:13px}.bookrow{grid-template-columns:40px 40px 1fr 60px 60px;gap:6px}}
+@media(max-width:520px){h1{font-size:31px}.person .nm{font-size:13px}.bookrow{grid-template-columns:36px 36px 1fr 54px 48px 48px;gap:6px}}
 </style></head><body><div class="sun"></div><div class="cloud c1"></div><div class="cloud c2"></div>
 <div class="wrap"><h1>2027 우리 가족 다짐</h1><div class="sub">하루하루 복리처럼, 별을 모아요 ⭐</div>
 <button id="sync">🟡 동기화 연결 중…</button><div class="family" id="family"></div>
@@ -72,7 +72,7 @@ function render(){
  const nx=ms.find(x=>stars()<x);$('nextMile').textContent=nx?`다음 스티커까지 별 ${nx-stars()}개 남았어요!`:'모든 스티커 완성! 🎉';
  const totalBooks=Object.values(state.booksBy).reduce((a,b)=>a+b,0);
  $('books').textContent=`${totalBooks} / 42권`;$('bookBar').style.width=Math.min(100,totalBooks/42*100)+'%';
- $('bookRows').innerHTML=MEMBERS.map(m=>{const n=state.booksBy[m.id]||0;return `<div class="bookrow">${charSVG(m.id,42)}<b style="color:${m.color}">${m.short}</b><div class="bar" style="height:12px"><i style="width:${Math.min(100,n/m.book*100)}%;background:${m.color}"></i></div><span>${n}/${m.book}권</span><button class="act" style="background:${m.color}" onclick="addBook('${m.id}')">+1권</button></div>`}).join('');
+ $('bookRows').innerHTML=MEMBERS.map(m=>{const n=state.booksBy[m.id]||0;return `<div class="bookrow">${charSVG(m.id,42)}<b style="color:${m.color}">${m.short}</b><div class="bar" style="height:12px"><i style="width:${Math.min(100,n/m.book*100)}%;background:${m.color}"></i></div><span>${n}/${m.book}권</span><button class="act" style="background:#e2e8f0;color:#475569" onclick="subBook('${m.id}')">-1권</button><button class="act" style="background:${m.color}" onclick="addBook('${m.id}')">+1권</button></div>`}).join('');
  $('tabs').innerHTML=MEMBERS.map(m=>`<button class="${m.id===current?'on':''}" style="${m.id===current?'background:'+m.color:''}" onclick="current='${m.id}';render()">${charSVG(m.id,34)}<br>${m.short}</button>`).join('');
  const m=MEMBERS.find(x=>x.id===current);$('memberTitle').innerHTML=`<span style="display:flex;align-items:center;gap:10px">${charSVG(m.id,54)} ${m.name}의 오늘 다짐</span>`;
  state.checks[today]=state.checks[today]||{};
@@ -85,7 +85,7 @@ function render(){
 window.editNote=(type,i)=>{const m=MEMBERS.find(x=>x.id===current);const cur=type==='def'?((state.editedNotes||{})[current+':'+i]||m.notes[i]):state.notes[i].text;const t=prompt('응원 메모 수정',cur);if(t===null||!t.trim())return;if(type==='def'){state.editedNotes=state.editedNotes||{};state.editedNotes[current+':'+i]=t.trim()}else state.notes[i].text=t.trim();changed()};
 window.delNote=(type,i)=>{if(!confirm('이 메모를 삭제할까요?'))return;if(type==='def'){state.hiddenNotes=state.hiddenNotes||[];state.hiddenNotes.push(current+':'+i)}else state.notes.splice(i,1);changed()};
 window.toggleGoal=(k,v)=>{state.checks[today][k]=v;changed()};
-window.addBook=id=>{state.booksBy[id]=(state.booksBy[id]||0)+1;changed()};
+window.addBook=id=>{state.booksBy[id]=(state.booksBy[id]||0)+1;changed()};window.subBook=id=>{state.booksBy[id]=Math.max(0,(state.booksBy[id]||0)-1);changed()};
 $('addNote').onclick=()=>{const t=$('noteText').value.trim();if(!t)return;state.notes.push({member:current,name:$('noteName').value.trim(),text:t});$('noteText').value='';changed()};
 let client=null;const TOPIC='family-goals-2027/serotonin-1207-9f3k7x2m';
 function changed(){state.updated=Date.now();localStorage.setItem('familyGoals2027',JSON.stringify(state));render();publish()}
