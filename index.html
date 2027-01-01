@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>2027 우리 가족 다짐</title>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>2027 우리 가족 다짐</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="assets/dad.jpg"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#6ec6ff">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#1d2b45;background:linear-gradient(180deg,#6ec6ff 0,#aee3ff 30%,#e8f8ff 55%,#fff3cf 100%);min-height:100vh;overflow-x:hidden}
 .sun{position:fixed;right:-40px;top:-40px;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle,#fff3a6,#ffd93d 60%,#ffb703);box-shadow:0 0 80px #ffd93d;z-index:0}
@@ -42,7 +42,7 @@ small{color:#64748b}
 <div class="card"><h2>🏃 누가누가 잘하나 · 오래 달리기</h2><div id="race"></div><small>별을 모을수록 앞으로 달려요. 1등에게는 왕관 👑</small></div>
 <div class="card"><div class="row"><div>가족이 모은 별<div class="big">⭐ <span id="stars">0</span>개</div></div><div style="text-align:right">연속 기록<div class="big">🔥 <span id="streak">0</span>일</div><small>오늘 별 <span id="todayStars">0</span>개</small></div></div><div id="miles" style="display:flex;justify-content:space-between;text-align:center;margin-top:16px"></div><p id="nextMile" style="text-align:center;font-weight:700;color:#64748b"></p></div>
 <div class="card"><div class="row"><h2>📚 가족 책 읽기 챌린지</h2><b id="books" style="color:#0284c7;font-size:20px">0 / 42권</b></div><div class="bar"><i id="bookBar"></i></div><div id="bookRows"></div></div>
-<div class="tabs" id="tabs"></div>
+<div class="card"><h2>📅 날짜별 기록</h2><div class="row"><button class="act" style="background:#e2e8f0;color:#334155" onclick="moveDay(-1)">◀ 전날</button><b id="dateLabel"></b><button class="act" style="background:#e2e8f0;color:#334155" onclick="moveDay(1)">다음날 ▶</button></div><div id="weekGraph" style="margin-top:16px"></div></div><div class="tabs" id="tabs"></div>
 <div class="card" style="border-radius:8px 8px 30px 30px;margin-top:0"><h2 id="memberTitle"></h2><div id="goals"></div><small>오늘 한 것만 체크하세요. 체크하면 가족 모두에게 바로 저장돼요.</small></div>
 <div class="card"><h2>💌 응원 메모</h2><div id="notes"></div><input id="noteName" type="text" placeholder="누가 쓰나요? 예: 아빠"><textarea id="noteText" rows="2" placeholder="응원 한마디"></textarea><button class="act" id="addNote" style="background:#ff6b9d">메모 붙이기</button></div>
 </div>
@@ -56,14 +56,14 @@ const MEMBERS=[
 function charSVG(id,size=78){return `<img src="assets/${id}.jpg" alt="" style="width:${size}px;height:${size*1.18}px;object-fit:contain;mix-blend-mode:multiply">`;}
 const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});
 let state=JSON.parse(localStorage.getItem('familyGoals2027')||'null')||{checks:{},books:0,booksBy:{},notes:[],updated:0};
-state.booksBy=state.booksBy||{};let current='dad',notePage=0;const $=id=>document.getElementById(id);
+state.booksBy=state.booksBy||{};let current='dad',notePage=0,selDate=today;const $=id=>document.getElementById(id);
 const count=id=>Object.values(state.checks).reduce((a,d)=>a+Object.entries(d).filter(([k,v])=>v&&k.startsWith(id+':')).length,0);
 const stars=()=>MEMBERS.reduce((a,m)=>a+count(m.id),0);
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function render(){
  $('family').innerHTML=MEMBERS.map(m=>`<div class="person">${charSVG(m.id,80)}<div class="nm" style="color:${m.color}">${m.name}</div><div class="st">⭐ ${count(m.id)}</div></div>`).join('');
- const cs=MEMBERS.map(m=>count(m.id)),max=Math.max(10,...cs),order=[...cs].sort((a,b)=>b-a);
- $('race').innerHTML=MEMBERS.map((m,i)=>{const rank=order.indexOf(cs[i])+1,pct=8+cs[i]/max*80;return `<div class="lane"><div class="runner" style="left:${pct}%">${cs[i]>0&&rank===1?'<span class="crown">👑</span>':''}${charSVG(m.id,52)}<br><span class="tag">${rank}등 ${m.short} ⭐${cs[i]}</span></div></div>`}).join('');
+ const cs=MEMBERS.map(m=>count(m.id));const rates=MEMBERS.map((m,i)=>cs[i]/(((state.goals||{})[m.id]||m.goals).length));const max=Math.max(2,...rates),order=[...rates].sort((a,b)=>b-a);
+ $('race').innerHTML=MEMBERS.map((m,i)=>{const rank=order.indexOf(rates[i])+1,pct=8+rates[i]/max*80;return `<div class="lane"><div class="runner" style="left:${pct}%">${cs[i]>0&&rank===1?'<span class="crown">👑</span>':''}${charSVG(m.id,52)}<br><span class="tag">${rank}등 ${m.short} ⭐${cs[i]}</span></div></div>`}).join('');
  $('stars').textContent=stars();$('todayStars').textContent=Object.values(state.checks[today]||{}).filter(Boolean).length;
  const days=Object.keys(state.checks).filter(d=>Object.values(state.checks[d]).some(Boolean));let streak=0,cur=new Date();
  while(days.includes(cur.toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'}))){streak++;cur.setDate(cur.getDate()-1)}
@@ -73,11 +73,15 @@ function render(){
  const totalBooks=Object.values(state.booksBy).reduce((a,b)=>a+b,0);
  $('books').textContent=`${totalBooks} / 42권`;$('bookBar').style.width=Math.min(100,totalBooks/42*100)+'%';
  $('bookRows').innerHTML=MEMBERS.map(m=>{const n=state.booksBy[m.id]||0;return `<div class="bookrow">${charSVG(m.id,42)}<b style="color:${m.color}">${m.short}</b><div class="bar" style="height:12px"><i style="width:${Math.min(100,n/m.book*100)}%;background:${m.color}"></i></div><span>${n}/${m.book}권</span><button class="act" style="background:#e2e8f0;color:#475569" onclick="subBook('${m.id}')">-1권</button><button class="act" style="background:${m.color}" onclick="addBook('${m.id}')">+1권</button></div>`}).join('');
+
+ const last7=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-(6-i));return d.toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'})});
+ $('weekGraph').innerHTML='<b>최근 7일 가족 별</b><div style="display:flex;align-items:flex-end;gap:8px;height:90px;margin-top:10px">'+last7.map(d=>{const n=Object.values(state.checks[d]||{}).filter(Boolean).length;return `<div style="flex:1;text-align:center"><div style="font-weight:900">${n}</div><div style="height:${8+n*7}px;background:linear-gradient(180deg,#ffd93d,#ff7b7b);border-radius:8px 8px 0 0"></div><small>${d.slice(8)}일</small></div>`}).join('')+'</div>'
+ +MEMBERS.map(m=>{const n=last7.reduce((a,d)=>a+Object.entries(state.checks[d]||{}).filter(([k,v])=>v&&k.startsWith(m.id+':')).length,0);const tot=(((state.goals||{})[m.id]||m.goals).length)*7;const pct=Math.round(n/tot*100);return `<div class="bookrow" style="grid-template-columns:40px 40px 1fr 52px">${charSVG(m.id,36)}<b style="color:${m.color}">${m.short}</b><div class="bar" style="height:12px"><i style="width:${pct}%;background:${m.color}"></i></div><span>주간 ${pct}%</span></div>`}).join('');
  $('tabs').innerHTML=MEMBERS.map(m=>`<button class="${m.id===current?'on':''}" style="${m.id===current?'background:'+m.color:''}" onclick="current='${m.id}';notePage=0;render()">${charSVG(m.id,34)}<br>${m.short}</button>`).join('');
  const m=MEMBERS.find(x=>x.id===current);$('memberTitle').innerHTML=`<span style="display:flex;align-items:center;gap:10px">${charSVG(m.id,54)} ${m.name}의 오늘 다짐</span>`;
- state.checks[today]=state.checks[today]||{};
+ state.checks[selDate]=state.checks[selDate]||{};$('dateLabel').textContent=selDate+(selDate===today?' (오늘)':'');
  state.goals=state.goals||{};const gs=state.goals[m.id]||m.goals;
- $('goals').innerHTML=gs.map((g,i)=>{const k=m.id+':'+i;return `<div class="goal"><input type="checkbox" id="g${i}" ${state.checks[today][k]?'checked':''} onchange="toggleGoal('${k}',this.checked)"><label for="g${i}">${esc(g)}</label><button onclick="editGoal(${i})">수정</button><button onclick="delGoal(${i})">삭제</button></div>`}).join('')+`<button class="act" style="background:${m.color};margin-top:10px" onclick="addGoal()">+ 다짐 추가</button>`;
+ $('goals').innerHTML=gs.map((g,i)=>{const k=m.id+':'+i;return `<div class="goal"><input type="checkbox" id="g${i}" ${state.checks[selDate][k]?'checked':''} onchange="toggleGoal('${k}',this.checked)"><label for="g${i}">${esc(g)}</label><button onclick="editGoal(${i})">수정</button><button onclick="delGoal(${i})">삭제</button></div>`}).join('')+`<button class="act" style="background:${m.color};margin-top:10px" onclick="addGoal()">+ 다짐 추가</button>`;
  state.hiddenNotes=state.hiddenNotes||[];state.editedNotes=state.editedNotes||{};
  const defaults=m.notes.map((t,i)=>({name:'',text:state.editedNotes[current+':'+i]||t,def:i})).filter(n=>!state.hiddenNotes.includes(current+':'+n.def));
  const customs=state.notes.map((n,i)=>({...n,idx:i})).filter(n=>n.member===current);
@@ -93,7 +97,9 @@ function myGoals(){state.goals=state.goals||{};if(!state.goals[current])state.go
 window.addGoal=()=>{const t=prompt('새 다짐을 입력하세요');if(!t||!t.trim())return;myGoals().push(t.trim());changed()};
 window.editGoal=i=>{const g=myGoals();const t=prompt('다짐 수정',g[i]);if(t===null||!t.trim())return;g[i]=t.trim();changed()};
 window.delGoal=i=>{if(!confirm('이 다짐을 삭제할까요?'))return;myGoals().splice(i,1);changed()};
-window.toggleGoal=(k,v)=>{state.checks[today][k]=v;changed()};
+window.moveDay=d=>{const x=new Date(selDate+'T00:00:00+09:00');x.setDate(x.getDate()+d);const nd=x.toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});if(nd>today){alert('미래 날짜는 체크할 수 없어요');return}selDate=nd;render()};
+function confetti(){for(let i=0;i<28;i++){const e=document.createElement('div');e.textContent=['⭐','🎉','✨','💛'][i%4];e.style.cssText=`position:fixed;left:${45+Math.random()*20}%;top:55%;font-size:${18+Math.random()*18}px;z-index:99;pointer-events:none;transition:all 1s ease-out`;document.body.appendChild(e);requestAnimationFrame(()=>{e.style.transform=`translate(${(Math.random()-.5)*320}px,${-180-Math.random()*220}px) rotate(${Math.random()*360}deg)`;e.style.opacity=0});setTimeout(()=>e.remove(),1100)}}
+window.toggleGoal=(k,v)=>{state.checks[selDate][k]=v;if(v)confetti();changed()};
 window.addBook=id=>{state.booksBy[id]=(state.booksBy[id]||0)+1;changed()};window.subBook=id=>{state.booksBy[id]=Math.max(0,(state.booksBy[id]||0)-1);changed()};
 $('addNote').onclick=()=>{const t=$('noteText').value.trim();if(!t)return;state.notes.push({member:current,name:$('noteName').value.trim(),text:t});$('noteText').value='';changed()};
 let client=null;const TOPIC='family-goals-2027/serotonin-1207-9f3k7x2m';
