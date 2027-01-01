@@ -16,7 +16,7 @@ button.act{border:0;border-radius:14px;padding:11px 15px;background:#ff7b7b;colo
 small{color:#718096}textarea,input[type=text]{width:100%;padding:12px;border:1px solid #dde5ee;border-radius:14px;font:inherit;margin:6px 0}
 
 .race{background:linear-gradient(#dff4ff,#fff);border-radius:24px;padding:16px;margin:14px 0;box-shadow:0 6px 24px #5a7a9a22;overflow:hidden}
-.lane{position:relative;height:62px;margin:10px 0;border-radius:16px;background:repeating-linear-gradient(90deg,#f6c177 0 46px,#eeb26d 46px 48px);border-bottom:3px dashed #fff}
+.lane{position:relative;height:84px;margin:10px 0;border-radius:16px;background:repeating-linear-gradient(90deg,#f6c177 0 46px,#eeb26d 46px 48px);border-bottom:3px dashed #fff}
 .lane:before{content:"";position:absolute;left:54px;top:0;bottom:0;border-left:3px solid #fff}
 .lane:after{content:"🏁";position:absolute;right:6px;top:16px;font-size:24px}
 .runner{position:absolute;top:2px;left:4%;transition:left 1.2s cubic-bezier(.2,.9,.3,1.2);text-align:center;width:58px;margin-left:-29px;animation:bob .45s infinite alternate ease-in-out}
@@ -89,7 +89,7 @@ function publish(){if(client&&client.connected){client.publish(TOPIC,JSON.string
 const TOPIC='family-goals-2027/serotonin-1207-9f3k7x2m';
 function connect(){
  try{
-  client=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{clientId:'fam-'+Math.random().toString(16).slice(2),clean:true,connectTimeout:8000,reconnectPeriod:3000});
+  client=mqtt.connect('wss://broker.hivemq.com:8884/mqtt',{clientId:'fam-'+Math.random().toString(16).slice(2),clean:true,connectTimeout:8000,reconnectPeriod:3000});
   client.on('connect',()=>{client.subscribe(TOPIC,{qos:1});$('sync').textContent='🟢 동기화됨 · 가족 모두 같은 기록';setTimeout(()=>{if(state.updated)publish()},800)});
   client.on('message',(t,p)=>{try{const s=JSON.parse(p.toString());if(s.updated>state.updated){state=s;saveLocal();render()}}catch(e){}});
   client.on('offline',()=>$('sync').textContent='🟠 오프라인 · 이 기기에 저장 중');
